@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NutriPlan">
+<meta name="theme-color" content="#16a34a">
+<title>NutriPlan - Fase 1</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%2316a34a'/><text x='50' y='68' text-anchor='middle' font-size='55'>🥗</text></svg>">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; overscroll-behavior:none; }
+  .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  @supports(padding: max(0px)) { .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom),12px); } }
+  input:focus { outline:none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const e = React.createElement;
+const {useState, useEffect, useRef, Fragment} = React;
+
+// ==================== DATA ====================
+const FOODS = [
+  {name:"Calabacín",cat:"Vegetales",status:"green",note:"Cocido. Fácil digestión. Ideal en ½ plato.",cooking:"Hervido, vapor, horno, freidora de aire"},
+  {name:"Zanahoria",cat:"Vegetales",status:"green",note:"Cocida. Fácil digestión.",cooking:"Hervida, al vapor, al horno"},
+  {name:"Remolacha",cat:"Vegetales",status:"green",note:"Cocida. Fácil digestión.",cooking:"Hervida, al horno"},
+  {name:"Judías verdes",cat:"Vegetales",status:"green",note:"Cocidas. Fácil digestión.",cooking:"Hervidas, al vapor"},
+  {name:"Acelga",cat:"Vegetales",status:"green",note:"Solo cocida. No cruda.",cooking:"Hervida, salteada con poca grasa"},
+  {name:"Espinaca",cat:"Vegetales",status:"green",note:"Solo cocida. No cruda en esta fase.",cooking:"Hervida, salteada"},
+  {name:"Boniato",cat:"Vegetales",status:"green",note:"Cocido. Fácil digestión.",cooking:"Hervido, al horno, puré"},
+  {name:"Berenjena",cat:"Vegetales",status:"green",note:"Cocida. Fácil digestión.",cooking:"Al horno, salteada"},
+  {name:"Tomate",cat:"Vegetales",status:"green",note:"Cocido o crudo con moderación.",cooking:"Crudo en ensalada, cocido en salsa"},
+  {name:"Calabaza",cat:"Vegetales",status:"green",note:"Cocida. Fácil digestión. Ideal para purés.",cooking:"Hervida, al horno, puré"},
+  {name:"Patata",cat:"Vegetales",status:"yellow",note:"Complementa, no reemplaza vegetales. Mejor enfriada 12h+.",cooking:"Hervida, al horno"},
+  {name:"Batata",cat:"Vegetales",status:"yellow",note:"Complementa, no reemplaza vegetales. Mejor enfriada 12h+.",cooking:"Hervida, al horno"},
+  {name:"Mandioca",cat:"Vegetales",status:"yellow",note:"Complementa, no reemplaza vegetales.",cooking:"Hervida"},
+  {name:"Brócoli",cat:"Vegetales",status:"red",note:"Crucífera. Evitar en Fase 1.",cooking:""},
+  {name:"Coliflor",cat:"Vegetales",status:"red",note:"Crucífera. Evitar en Fase 1.",cooking:""},
+  {name:"Coles",cat:"Vegetales",status:"red",note:"Crucífera. Evitar en Fase 1.",cooking:""},
+  {name:"Cebolla (cruda)",cat:"Vegetales",status:"red",note:"Evitar en Fase 1. Probar en polvo para dar sabor.",cooking:""},
+  {name:"Ajo (crudo)",cat:"Vegetales",status:"red",note:"Evitar en Fase 1. Probar en polvo para dar sabor.",cooking:""},
+  {name:"Pimiento",cat:"Vegetales",status:"red",note:"Evitar en Fase 1.",cooking:""},
+  {name:"Verduras de hoja cruda",cat:"Vegetales",status:"red",note:"Evitar crudas en Fase 1. Cocidas sí.",cooking:""},
+  {name:"Rúcula",cat:"Vegetales",status:"yellow",note:"Muy poca cantidad, si se tolera bien.",cooking:"Cruda, poca cantidad"},
+  {name:"Canónigos",cat:"Vegetales",status:"yellow",note:"Poca cantidad.",cooking:"Cruda, poca cantidad"},
+  {name:"Manzana verde",cat:"Frutas",status:"green",note:"Máx 1-2 piezas por toma. No sola, acompañar con proteína.",cooking:"Entera, cruda"},
+  {name:"Plátano",cat:"Frutas",status:"green",note:"Máx 1-2 piezas. El verde es mejor (almidón resistente).",cooking:"Entero"},
+  {name:"Fresas",cat:"Frutas",status:"green",note:"Máx 1-2 piezas por toma. No solas.",cooking:"Enteras"},
+  {name:"Arándanos",cat:"Frutas",status:"green",note:"Máx 1-2 piezas por toma. Ideales con yogur o pancakes.",cooking:"Enteros"},
+  {name:"Frutos rojos",cat:"Frutas",status:"green",note:"Máx 1-2 porciones. Ideales como acompañamiento.",cooking:"Enteros, congelados ok"},
+  {name:"Dátiles",cat:"Frutas",status:"yellow",note:"Solo como endulzante natural, poca cantidad.",cooking:"Enteros, en recetas"},
+  {name:"Fruta deshidratada",cat:"Frutas",status:"red",note:"Evitar. Exceso de fructosa concentrada.",cooking:""},
+  {name:"Jugos de fruta",cat:"Frutas",status:"red",note:"Evitar. Siempre fruta entera.",cooking:""},
+  {name:"Fruta en lata",cat:"Frutas",status:"red",note:"Evitar. Azúcares añadidos.",cooking:""},
+  {name:"Pollo",cat:"Proteínas",status:"green",note:"Proteína principal. En todas las comidas.",cooking:"Horno, plancha, hervido, freidora de aire"},
+  {name:"Pavo",cat:"Proteínas",status:"green",note:"Proteína principal. En todas las comidas.",cooking:"Horno, plancha, hervido"},
+  {name:"Pescado blanco",cat:"Proteínas",status:"green",note:"Proteína principal. Excelente opción.",cooking:"Horno, vapor, plancha"},
+  {name:"Huevo",cat:"Proteínas",status:"green",note:"Proteína principal. Muy versátil. Yema = grasa de calidad.",cooking:"Cocido, revuelto, tortilla, en recetas"},
+  {name:"Claras de huevo",cat:"Proteínas",status:"green",note:"Proteína pura, sin grasa. Ideal para aumentar proteína.",cooking:"Revueltas, tortilla, en recetas"},
+  {name:"Tofu",cat:"Proteínas",status:"green",note:"Proteína vegetal. Legumbre permitida en Fase 1.",cooking:"Salteado, al horno, en ensaladas"},
+  {name:"Lentejas turcas",cat:"Proteínas",status:"green",note:"Legumbre permitida. Bien lavadas, remojadas y cocidas.",cooking:"Hervidas, en sopa, en guisos"},
+  {name:"Porotos mung",cat:"Proteínas",status:"green",note:"Legumbre permitida. Bien lavados, remojados y cocidos.",cooking:"Hervidos"},
+  {name:"Yogur griego natural",cat:"Proteínas",status:"green",note:"De cabra desnatado preferiblemente. Sin azúcar.",cooking:"Directo, con fruta y nueces"},
+  {name:"Queso fresco",cat:"Proteínas",status:"green",note:"Con moderación. Preferir de cabra.",cooking:"En tostadas, ensaladas"},
+  {name:"Levadura nutricional",cat:"Proteínas",status:"green",note:"Complemento proteico. Añadir a platos.",cooking:"Espolvoreada sobre platos"},
+  {name:"Pescado graso (salmón, atún, sardina)",cat:"Proteínas",status:"green",note:"Fuente de proteína + Omega 3.",cooking:"Horno, plancha, al vapor"},
+  {name:"Carne roja",cat:"Proteínas",status:"yellow",note:"Con moderación. NO de noche. Reducir frecuencia.",cooking:"Plancha, horno"},
+  {name:"Cerdo",cat:"Proteínas",status:"yellow",note:"Con moderación.",cooking:"Horno, plancha"},
+  {name:"Fiambres de calidad (90-99%)",cat:"Proteínas",status:"yellow",note:"Solo los de 90-99% carne. Con moderación.",cooking:"Directo"},
+  {name:"Embutidos",cat:"Proteínas",status:"red",note:"Evitar. Carnes procesadas.",cooking:""},
+  {name:"Fiambres baratos",cat:"Proteínas",status:"red",note:"Evitar. Bajo % de carne, muchos aditivos.",cooking:""},
+  {name:"Proteína en polvo",cat:"Proteínas",status:"green",note:"Complemento. Útil en recetas como pancakes.",cooking:"En recetas, batidos"},
+  {name:"Pasta de lentejas rojas",cat:"Proteínas",status:"green",note:"Legumbre permitida en formato pasta.",cooking:"Hervida"},
+  {name:"Aceite de oliva virgen extra",cat:"Grasas",status:"green",note:"Grasa principal. Poca cantidad.",cooking:"En crudo o cocción suave"},
+  {name:"Aguacate",cat:"Grasas",status:"green",note:"Grasa de calidad. Poca cantidad.",cooking:"Crudo, en tostadas, ensaladas"},
+  {name:"Aceitunas",cat:"Grasas",status:"green",note:"Grasa de calidad.",cooking:"Directas, en ensaladas"},
+  {name:"Nueces",cat:"Grasas",status:"green",note:"Un puñado al día. Probar tolerancia.",cooking:"Directas, en yogur"},
+  {name:"Almendras",cat:"Grasas",status:"green",note:"Un puñado al día. Probar tolerancia.",cooking:"Directas, harina en recetas"},
+  {name:"Semillas de calabaza",cat:"Grasas",status:"green",note:"Complemento proteico y grasa.",cooking:"Directas, en ensaladas"},
+  {name:"Semillas de lino",cat:"Grasas",status:"green",note:"Fuente de Omega 3. También como gel funcional.",cooking:"Molidas, en gel"},
+  {name:"Aceite de coco",cat:"Grasas",status:"green",note:"Grasa de calidad. Poca cantidad.",cooking:"En cocción"},
+  {name:"GHEE",cat:"Grasas",status:"green",note:"Mantequilla clarificada. Poca cantidad.",cooking:"En cocción"},
+  {name:"Aceite de girasol",cat:"Grasas",status:"red",note:"Aceite refinado. Evitar.",cooking:""},
+  {name:"Aceite de maíz",cat:"Grasas",status:"red",note:"Aceite refinado. Evitar.",cooking:""},
+  {name:"Aceite de canola",cat:"Grasas",status:"red",note:"Aceite refinado. Evitar.",cooking:""},
+  {name:"Aceite mezcla",cat:"Grasas",status:"red",note:"Aceite refinado. Evitar.",cooking:""},
+  {name:"Margarina",cat:"Grasas",status:"red",note:"Evitar. Grasa procesada.",cooking:""},
+  {name:"Quinoa",cat:"Carbohidratos",status:"green",note:"Sin gluten. También aporta proteína.",cooking:"Hervida"},
+  {name:"Avena sin gluten",cat:"Carbohidratos",status:"green",note:"Sin gluten. Para pancakes, porridge.",cooking:"Cocida, en recetas"},
+  {name:"Trigo sarraceno",cat:"Carbohidratos",status:"green",note:"Sin gluten. Tortitas, harina.",cooking:"Hervido, en tortitas"},
+  {name:"Amaranto",cat:"Carbohidratos",status:"green",note:"Sin gluten.",cooking:"Hervido"},
+  {name:"Sorgo",cat:"Carbohidratos",status:"green",note:"Sin gluten.",cooking:"Hervido"},
+  {name:"Mijo",cat:"Carbohidratos",status:"green",note:"Sin gluten.",cooking:"Hervido"},
+  {name:"Teff",cat:"Carbohidratos",status:"green",note:"Sin gluten.",cooking:"Hervido"},
+  {name:"Arroz blanco (enfriado 12h+)",cat:"Carbohidratos",status:"green",note:"Mejor enfriado para almidón resistente.",cooking:"Hervido y enfriado"},
+  {name:"Papa/batata enfriada (12h+)",cat:"Carbohidratos",status:"green",note:"Enfriadas generan almidón resistente.",cooking:"Hervidas y enfriadas"},
+  {name:"Plátano verde",cat:"Carbohidratos",status:"green",note:"Rico en almidón resistente.",cooking:"Cocido"},
+  {name:"Pan sin gluten integral",cat:"Carbohidratos",status:"green",note:"Para tostadas. Preferir integral.",cooking:"Tostado"},
+  {name:"Tortitas de trigo sarraceno",cat:"Carbohidratos",status:"green",note:"Base para tostadas.",cooking:"Directas"},
+  {name:"Tortitas de arroz integral",cat:"Carbohidratos",status:"green",note:"Base para tostadas.",cooking:"Directas"},
+  {name:"Pan de espelta",cat:"Carbohidratos",status:"yellow",note:"Contiene gluten. Probar tolerancia.",cooking:"Tostado"},
+  {name:"Masa madre",cat:"Carbohidratos",status:"yellow",note:"Probar tolerancia. Mejor opción con gluten.",cooking:"Tostado"},
+  {name:"Harina blanca",cat:"Carbohidratos",status:"red",note:"Refinada. Evitar.",cooking:""},
+  {name:"Pan blanco",cat:"Carbohidratos",status:"red",note:"Refinado. Evitar.",cooking:""},
+  {name:"Galletas",cat:"Carbohidratos",status:"red",note:"Ultraprocesado. Azúcar oculta.",cooking:""},
+  {name:"Barritas",cat:"Carbohidratos",status:"red",note:"Ultraprocesado.",cooking:""},
+  {name:"Manzanilla",cat:"Infusiones",status:"green",note:"Preferida. Calmante y antiespasmódica. Entre comidas.",cooking:"Infusión sin hervir"},
+  {name:"Tilo",cat:"Infusiones",status:"green",note:"Infusión clara. No endulzar.",cooking:"Infusión"},
+  {name:"Cedrón",cat:"Infusiones",status:"green",note:"Infusión clara. No endulzar.",cooking:"Infusión"},
+  {name:"Boldo",cat:"Infusiones",status:"green",note:"Infusión clara. Digestiva.",cooking:"Infusión"},
+  {name:"Jengibre",cat:"Infusiones",status:"green",note:"Infusión clara. Antiinflamatorio.",cooking:"Infusión, rallado"},
+  {name:"Hinojo",cat:"Infusiones",status:"green",note:"Semillas en infusión. Alivia hinchazón y gases.",cooking:"Infusión de semillas"},
+  {name:"Congorosa",cat:"Infusiones",status:"green",note:"Alivia acidez, digestiva.",cooking:"Infusión"},
+  {name:"Regaliz",cat:"Infusiones",status:"green",note:"Alivia acidez, digestiva.",cooking:"Infusión"},
+  {name:"Café",cat:"Infusiones",status:"yellow",note:"Reducir. No tomar nada más levantarse.",cooking:"Infusión"},
+  {name:"Stevia líquida",cat:"Dulces",status:"green",note:"Endulzante preferido si es necesario.",cooking:"Añadir a bebidas"},
+  {name:"Chocolate negro 99%",cat:"Dulces",status:"green",note:"Sin azúcar. Para acompañar pancakes.",cooking:"Fundido, directo"},
+  {name:"Miel (poca)",cat:"Dulces",status:"yellow",note:"Muy poca cantidad si es necesario.",cooking:"Añadir a recetas"},
+  {name:"Azúcar (cualquier tipo)",cat:"Dulces",status:"red",note:"Evitar: blanca, negra, mascabo, orgánica, light.",cooking:""},
+  {name:"Jarabe de maíz / JMAF",cat:"Dulces",status:"red",note:"Evitar. Fructosa concentrada.",cooking:""},
+  {name:"Maltodextrina",cat:"Dulces",status:"red",note:"Evitar. Azúcar oculta.",cooking:""},
+  {name:"Edulcorantes químicos",cat:"Dulces",status:"red",note:"Evitar todos.",cooking:""},
+  {name:"Golosinas",cat:"Dulces",status:"red",note:"Evitar. Ultraprocesado.",cooking:""},
+  {name:"Orégano",cat:"Condimentos",status:"green",note:"Aromático. Preferido.",cooking:"En platos"},
+  {name:"Cúrcuma",cat:"Condimentos",status:"green",note:"Aromático. Antiinflamatorio.",cooking:"En platos"},
+  {name:"Canela",cat:"Condimentos",status:"green",note:"Aromático. Para recetas dulces.",cooking:"En recetas"},
+  {name:"Limón",cat:"Condimentos",status:"green",note:"Aromático. Para aliñar.",cooking:"En crudo"},
+  {name:"Sal",cat:"Condimentos",status:"yellow",note:"Con moderación.",cooking:"En platos"},
+  {name:"Cebolla en polvo",cat:"Condimentos",status:"yellow",note:"Para dar sabor sin que caiga mal.",cooking:"En platos"},
+  {name:"Ajo en polvo",cat:"Condimentos",status:"yellow",note:"Para dar sabor sin que caiga mal.",cooking:"En platos"},
+  {name:"Picantes",cat:"Condimentos",status:"red",note:"Evitar en Fase 1.",cooking:""},
+  {name:"Ahumados",cat:"Condimentos",status:"red",note:"Evitar en Fase 1.",cooking:""},
+  {name:"Gaseosas / refrescos",cat:"Bebidas",status:"red",note:"Evitar. Azúcar y gas.",cooking:""},
+  {name:"Agua con gas",cat:"Bebidas",status:"red",note:"Evitar. Genera aerofagia.",cooking:""},
+  {name:"Productos light",cat:"Bebidas",status:"red",note:"Evitar. Edulcorantes y azúcar oculta.",cooking:""},
+  {name:"Ultraprocesados",cat:"Evitar",status:"red",note:"Evitar todos. Más comida real, menos paquetes.",cooking:""},
+  {name:"Panificados industriales",cat:"Evitar",status:"red",note:"Azúcar oculta y harinas refinadas.",cooking:""},
+  {name:"Lácteos (exceso)",cat:"Evitar",status:"yellow",note:"Reducir. Preferir yogur griego y queso de cabra.",cooking:""},
+];
+
+const RECIPES = [
+  {id:1,name:"Pancake proteico",meal:"desayuno",time:"15 min",ingredients:["2 claras de huevo","4 cdas harina de almendras o avena","Gasificante"],steps:["Mezclar claras con harina y gasificante","Cocinar en sartén antiadherente con poquito AOVE","Voltear cuando haga burbujas"],variant:"V2: 1 huevo + 1 scoop proteína + 2 cdas harina + gasificante",tags:["proteína","sin gluten","rápido"]},
+  {id:2,name:"Pancakes de avena y plátano",meal:"desayuno",time:"30 min",ingredients:["50g avena instantánea","2 huevos","200g plátano","50g frutos rojos congelados","½ cta canela"],steps:["Aplastar huevos con plátano hasta puré","Añadir avena y canela, mezclar bien","Reposar 15 min en nevera","Cocinar en sartén con poquito AOVE, 2 cdas por unidad","Voltear cuando haga burbujas, 30s más"],variant:"Acompañar con frutos rojos y/o chocolate negro 99% fundido",tags:["proteína","carbohidrato","sin gluten"]},
+  {id:3,name:"Tostada saladable",meal:"desayuno",time:"10 min",ingredients:["Pan sin gluten integral / tortitas de trigo sarraceno","1 huevo + 2 claras","Tomate"],steps:["Tostar el pan o tortita","Cocinar huevo + claras (revueltos o en tortilla)","Añadir tomate en rodajas"],variant:"Variantes: aguacate + fresas; queso fresco + tomate + aceitunas",tags:["proteína","rápido","salado"]},
+  {id:4,name:"Yogur con manzana y nueces",meal:"desayuno",time:"5 min",ingredients:["Yogur griego de cabra desnatado","1 manzana verde","Puñado de nueces"],steps:["Servir yogur en bowl","Cortar manzana en trozos","Añadir nueces por encima"],variant:"Puedes añadir canela o arándanos",tags:["proteína","grasa","rápido"]},
+  {id:5,name:"Hamburguesa de pollo",meal:"comida",time:"20 min",ingredients:["150g pechuga de pollo","10g AOVE","5g sal","10g zumo de limón"],steps:["Picar o triturar la pechuga","Mezclar con sal, limón y aceite","Formar hamburguesas","Cocinar en plancha o sartén antiadherente"],variant:"Servir con ensalada de tomate y zanahoria",tags:["proteína","fácil"]},
+  {id:6,name:"Ensalada de salmón",meal:"comida",time:"25 min",ingredients:["Salmón","Arroz o quinoa","Remolacha cocida","Judías verdes","Tomate","Poca rúcula o canónigos"],steps:["Cocinar salmón a la plancha","Hervir arroz/quinoa","Cortar vegetales","Montar ensalada con todos los ingredientes","Aliñar con AOVE"],variant:"El arroz enfriado 12h+ es mejor (almidón resistente)",tags:["proteína","omega3","completo"]},
+  {id:7,name:"Pollo al horno con puré de calabaza",meal:"comida",time:"45 min",ingredients:["Pollo","Calabaza","Tomate","Orégano","AOVE"],steps:["Hornear pollo con especias","Hervir calabaza y hacer puré","Preparar ensalada de tomate con orégano"],variant:"Ideal para batch cooking del domingo",tags:["proteína","horno","reconfortante"]},
+  {id:8,name:"Salteado de arroz con verduras y carne",meal:"comida",time:"25 min",ingredients:["Arroz (preferiblemente enfriado)","Mix de verduras permitidas","Carne (pollo o pavo)","AOVE","Sal"],steps:["Saltear verduras con poco aceite","Añadir carne troceada","Incorporar arroz","Sazonar y servir"],variant:"Ideal para aprovechar sobras",tags:["proteína","carbohidrato","completo"]},
+  {id:9,name:"Tortilla rellena con vegetales al horno",meal:"comida",time:"30 min",ingredients:["2 claras + 1 huevo","Aguacate","Tomate","Patata/batata/calabacín"],steps:["Hornear vegetales cortados","Hacer tortilla francesa con claras y huevo","Rellenar con aguacate y tomate","Acompañar con vegetales al horno"],variant:"Cena perfecta: ligera pero completa",tags:["proteína","grasa","ligero"]},
+];
+
+const SUPPLEMENTS = [
+  {name:"Manzanilla",dosage:"1 cda grande en 1L agua",when:"Entre comidas",how:"Sin llegar a hervor",benefit:"Calmante, antiespasmódica"},
+  {name:"Gel de lino",dosage:"1 cda lino en 1L agua",when:"Durante el día",how:"Hervir 10 min, retirar semillas",benefit:"Repara mucosas, hidratación"},
+  {name:"Caldo de huesos",dosage:"1 taza",when:"En comida o entre comidas",how:"Preparar con huesos de calidad",benefit:"Colágeno, repara mucosas"},
+  {name:"Hinojo",dosage:"Semillas en infusión",when:"Cuando haya molestias",how:"Infusión de semillas",benefit:"Alivia hinchazón, gases, dolor"},
+  {name:"Omega 3",dosage:"Según indicación",when:"Con comida",how:"Suplemento en cápsula",benefit:"Antiinflamatorio"},
+  {name:"Vitamina C",dosage:"1 cápsula 2x/día",when:"Mañana y tarde",how:"3 meses mínimo",benefit:"Inmunidad, antioxidante"},
+  {name:"B12",dosage:"Según indicación",when:"Con comida",how:"Suplemento",benefit:"Energía, sistema nervioso"},
+  {name:"Folato",dosage:"Según indicación",when:"Con comida",how:"Suplemento",benefit:"Formación celular"},
+  {name:"Magnesio (bisglicinato)",dosage:"Según indicación",when:"Por la noche",how:"Suplemento",benefit:"Relajación, sueño, músculos"},
+];
+
+const RULES = [
+  {icon:"⏰",title:"Ayuno 12 horas",desc:"12h entre última comida y primera del día siguiente. Sin picoteos."},
+  {icon:"🍽️",title:"Máx. 4 comidas",desc:"En ventana de 12 horas. Sin colaciones entre comidas."},
+  {icon:"🥗",title:"½ plato vegetales",desc:"Cocidos en Fase 1. Calabacín, zanahoria, calabaza, judías verdes..."},
+  {icon:"🥩",title:"Proteína siempre",desc:"En TODAS las comidas. Pollo, pavo, pescado, huevo, tofu..."},
+  {icon:"🫒",title:"Grasas de calidad",desc:"AOVE, aguacate, aceitunas, frutos secos. Poca cantidad."},
+  {icon:"🌾",title:"Carbos opcionales",desc:"No obligatorios. Si los hay, con fibra. Mejor los días de ejercicio."},
+  {icon:"💧",title:"2L agua mínimo",desc:"Principalmente entre comidas. Empezar el día con 1-2 vasos."},
+  {icon:"🌙",title:"Cenas ligeras",desc:"Hacer comidas de día. De noche, muy livianas. Sin carnes rojas."},
+  {icon:"🚫",title:"Sin ultraprocesados",desc:"Más comida real, menos paquetes. Cero azúcar en todas sus formas."},
+  {icon:"🍳",title:"Cocción suave",desc:"Hervido, vapor, horno, freidora de aire. Salteado con poco aceite."},
+];
+
+const CATEGORIES = ["Todos","Vegetales","Frutas","Proteínas","Grasas","Carbohidratos","Infusiones","Dulces","Condimentos","Bebidas","Evitar"];
+const SI = {green:"✅",yellow:"⚠️",red:"❌"};
+const SL = {green:"Permitido",yellow:"Moderación",red:"Evitar"};
+const SC = {green:"border-green-300 bg-green-50 text-green-800",yellow:"border-yellow-300 bg-yellow-50 text-yellow-800",red:"border-red-300 bg-red-50 text-red-800"};
+
+// Plate builder config
+const PLATE_SECTIONS = [
+  {key:"vegs",label:"Vegetales (½ plato)",icon:"🥗",required:true,desc:"Elige 2-3 vegetales cocidos",min:2,max:3,
+    getOptions:()=>FOODS.filter(f=>f.cat==="Vegetales"&&f.status!=="red"),color:"green"},
+  {key:"protein",label:"Proteína principal",icon:"🥩",required:true,desc:"Elige 1 fuente de proteína",min:1,max:1,
+    getOptions:()=>FOODS.filter(f=>f.cat==="Proteínas"&&f.status!=="red"&&!["Levadura nutricional","Proteína en polvo"].includes(f.name)),color:"blue"},
+  {key:"proteinExtra",label:"Complemento proteico",icon:"🥜",required:false,desc:"Opcional: frutos secos, semillas, levadura...",min:0,max:1,
+    getOptions:()=>FOODS.filter(f=>(f.name==="Levadura nutricional"||f.name==="Proteína en polvo"||f.cat==="Grasas"&&["Nueces","Almendras","Semillas de calabaza"].includes(f.name))&&f.status!=="red"),color:"indigo"},
+  {key:"fat",label:"Grasa de calidad",icon:"🫒",required:false,desc:"1 fuente de grasa para aliñar. Poca cantidad.",min:0,max:1,
+    getOptions:()=>FOODS.filter(f=>f.cat==="Grasas"&&f.status!=="red"&&!["Nueces","Almendras","Semillas de calabaza","Semillas de lino"].includes(f.name)),color:"yellow"},
+  {key:"carb",label:"Carbohidrato",icon:"🌾",required:false,desc:"Opcional. Mejor días de ejercicio. Máx 1.",min:0,max:1,
+    getOptions:()=>FOODS.filter(f=>f.cat==="Carbohidratos"&&f.status!=="red"),color:"orange"},
+  {key:"fruit",label:"Fruta",icon:"🍎",required:false,desc:"Máx 1 pieza. No sola. Mejor de postre.",min:0,max:1,
+    getOptions:()=>FOODS.filter(f=>f.cat==="Frutas"&&f.status!=="red"),color:"pink"},
+];
+
+const COMBO_RULES = [
+  {check:p=>p.protein.length>0&&p.protein[0]?.name==="Carne roja",warning:"⚠️ Carne roja: no de noche. Reducir frecuencia.",level:"warn"},
+  {check:p=>p.carb.length>0&&p.protein.length===0,warning:"❌ No hagas platos solo de carbohidratos.",level:"error"},
+  {check:p=>p.fruit.length>0&&p.protein.length===0,warning:"❌ No comas fruta sola. Acompaña con proteína.",level:"error"},
+  {check:p=>p.fat.length>0&&p.proteinExtra.length>0&&["Nueces","Almendras"].includes(p.proteinExtra[0]?.name)&&["Aguacate"].includes(p.fat[0]?.name),warning:"💡 Aguacate + frutos secos = mucha grasa. Elige uno.",level:"warn"},
+  {check:p=>{const pr=p.protein[0];return pr&&pr.name.includes("Pescado graso")&&p.fat.length>0},warning:"💡 El pescado graso ya aporta Omega 3. No necesitas más grasa.",level:"info"},
+  {check:p=>{const pr=p.protein[0];return pr&&pr.name==="Huevo"&&p.fat.length>0&&p.fat[0]?.name!=="Aceite de oliva virgen extra"},warning:"💡 La yema ya aporta grasa. Con AOVE es suficiente.",level:"info"},
+  {check:p=>p.vegs.length>0&&p.vegs.every(v=>v.status==="yellow"),warning:"⚠️ Patata/batata complementan pero no reemplazan vegetales.",level:"warn"},
+  {check:p=>{const n=p.vegs.map(v=>v.name);return n.includes("Patata")&&n.includes("Batata")},warning:"⚠️ Patata y batata juntas: mucho tubérculo. Elige una.",level:"warn"},
+];
+
+const TIPS = [
+  "Primera comida del día: si es salada, mejor. Debe ser la de mejor calidad nutricional.",
+  "No hagas platos solo de carbohidratos. Siempre acompaña con proteína.",
+  "Prioriza vegetales cocidos sobre crudos en esta Fase 1.",
+  "Reduce el café y no lo tomes nada más levantarte.",
+  "Come con presencia, mastica bien y evita estímulos estresantes.",
+  "Si comes de noche, que sea liviano y sin carnes rojas.",
+  "Un puñado de nueces o almendras al día, probando tolerancia.",
+];
+
+// ==================== HELPERS ====================
+function cn(...args){return args.filter(Boolean).join(" ")}
+const colorMap={green:{bg:"bg-green-50",bd:"border-green-200",tx:"text-green-700"},blue:{bg:"bg-blue-50",bd:"border-blue-200",tx:"text-blue-700"},indigo:{bg:"bg-indigo-50",bd:"border-indigo-200",tx:"text-indigo-700"},yellow:{bg:"bg-yellow-50",bd:"border-yellow-200",tx:"text-yellow-700"},orange:{bg:"bg-orange-50",bd:"border-orange-200",tx:"text-orange-700"},pink:{bg:"bg-pink-50",bd:"border-pink-200",tx:"text-pink-700"}};
+
+// ==================== COMPONENTS ====================
+function FastingTimer(){
+  const [lm,setLm]=useState(null);
+  const [now,setNow]=useState(Date.now());
+  useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(t)},[]);
+  const elapsed=lm?(now-lm)/1000:0;
+  const h=Math.floor(elapsed/3600),m=Math.floor((elapsed%3600)/60),s=Math.floor(elapsed%60);
+  const prog=lm?Math.min((elapsed/(12*3600))*100,100):0;
+  const rem=lm?Math.max(12*3600-elapsed,0):12*3600;
+  const rH=Math.floor(rem/3600),rM=Math.floor((rem%3600)/60);
+  const done=prog>=100;
+  return e("div",{className:"bg-white rounded-2xl p-5 shadow-sm border border-gray-100"},
+    e("h3",{className:"font-bold text-gray-800 mb-3 flex items-center gap-2"},e("span",{className:"text-xl"},"⏰")," Timer de Ayuno 12h"),
+    !lm?e("div",{className:"text-center py-4"},
+      e("p",{className:"text-sm text-gray-500 mb-3"},"Registra tu última comida para iniciar el timer"),
+      e("button",{onClick:()=>setLm(Date.now()),className:"bg-green-500 text-white px-6 py-2.5 rounded-xl font-medium active:bg-green-600"},"Acabo de comer")
+    ):e("div",null,
+      e("div",{className:"flex justify-between text-xs text-gray-500 mb-1"},
+        e("span",null,"Última comida"),e("span",null,done?"✅ ¡Ayuno completo!":"Faltan "+rH+"h "+rM+"m")),
+      e("div",{className:"w-full bg-gray-100 rounded-full h-4 mb-3 overflow-hidden"},
+        e("div",{className:cn("h-full rounded-full transition-all duration-1000",done?"bg-green-500":"bg-blue-500"),style:{width:prog+"%"}})),
+      e("div",{className:"text-center"},
+        e("span",{className:cn("text-3xl font-bold",done?"text-green-600":"text-blue-600"),style:{fontVariantNumeric:"tabular-nums"}},
+          String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")),
+        e("p",{className:"text-xs text-gray-400 mt-1"},"tiempo transcurrido")),
+      e("div",{className:"flex gap-2 mt-3"},
+        e("button",{onClick:()=>setLm(Date.now()),className:"flex-1 bg-orange-100 text-orange-700 py-2 rounded-lg text-sm font-medium active:bg-orange-200"},"He vuelto a comer"),
+        e("button",{onClick:()=>setLm(null),className:"bg-gray-100 text-gray-500 px-3 py-2 rounded-lg text-sm active:bg-gray-200"},"Reset"))
+    )
+  );
+}
+
+function WaterTracker(){
+  const [g,setG]=useState(0);
+  const t=8,prog=Math.min((g/t)*100,100);
+  return e("div",{className:"bg-white rounded-2xl p-5 shadow-sm border border-gray-100"},
+    e("h3",{className:"font-bold text-gray-800 mb-3 flex items-center gap-2"},e("span",{className:"text-xl"},"💧")," Hidratación"),
+    e("div",{className:"flex justify-between text-xs text-gray-500 mb-1"},
+      e("span",null,g+" de "+t+" vasos"),e("span",null,g>=t?"✅ ¡Meta alcanzada!":"~"+(g*0.25).toFixed(1)+"L de 2L")),
+    e("div",{className:"w-full bg-gray-100 rounded-full h-3 mb-3 overflow-hidden"},
+      e("div",{className:cn("h-full rounded-full transition-all",g>=t?"bg-blue-500":"bg-blue-400"),style:{width:prog+"%"}})),
+    e("div",{className:"flex gap-1 justify-center flex-wrap mb-2"},
+      Array.from({length:t}).map((_,i)=>e("button",{key:i,onClick:()=>setG(i+1),className:cn("w-8 h-8 rounded-lg text-lg transition-all",i<g?"bg-blue-100":"bg-gray-50 opacity-40")},"💧"))),
+    e("div",{className:"flex gap-2 mt-2"},
+      e("button",{onClick:()=>setG(Math.min(g+1,12)),className:"flex-1 bg-blue-100 text-blue-700 py-1.5 rounded-lg text-sm font-medium active:bg-blue-200"},"+ Vaso"),
+      e("button",{onClick:()=>setG(Math.max(g-1,0)),className:"bg-gray-100 text-gray-500 px-3 py-1.5 rounded-lg text-sm"},"−"),
+      e("button",{onClick:()=>setG(0),className:"bg-gray-100 text-gray-500 px-3 py-1.5 rounded-lg text-sm"},"Reset"))
+  );
+}
+
+function SupplementTracker(){
+  const [ck,setCk]=useState({});
+  const toggle=n=>setCk(p=>({...p,[n]:!p[n]}));
+  const done=Object.values(ck).filter(Boolean).length;
+  return e("div",{className:"bg-white rounded-2xl p-5 shadow-sm border border-gray-100"},
+    e("h3",{className:"font-bold text-gray-800 mb-1 flex items-center gap-2"},e("span",{className:"text-xl"},"🧪")," Complementos del día"),
+    e("p",{className:"text-xs text-gray-400 mb-3"},done+"/"+SUPPLEMENTS.length+" completados"),
+    e("div",{className:"space-y-1.5"},SUPPLEMENTS.map(s=>
+      e("button",{key:s.name,onClick:()=>toggle(s.name),className:cn("w-full flex items-center gap-2 p-2 rounded-lg text-left transition-all text-sm",ck[s.name]?"bg-green-50 border border-green-200":"bg-gray-50 border border-transparent")},
+        e("span",{className:cn("w-5 h-5 rounded-md border-2 flex items-center justify-center text-xs flex-shrink-0",ck[s.name]?"bg-green-500 border-green-500 text-white":"border-gray-300")},ck[s.name]?"✓":""),
+        e("div",{className:"flex-1 min-w-0"},
+          e("span",{className:cn("font-medium",ck[s.name]?"text-green-700 line-through":"text-gray-700")},s.name),
+          e("span",{className:"text-gray-400 ml-1 text-xs"},"— "+s.dosage))
+      )))
+  );
+}
+
+function FoodSearch(){
+  const [search,setSearch]=useState("");
+  const [cat,setCat]=useState("Todos");
+  const [sf,setSf]=useState("Todos");
+  const [exp,setExp]=useState(null);
+  const filtered=FOODS.filter(f=>{
+    if(search&&!f.name.toLowerCase().includes(search.toLowerCase()))return false;
+    if(cat!=="Todos"&&f.cat!==cat)return false;
+    if(sf!=="Todos"&&f.status!==sf)return false;
+    return true;
+  });
+  const counts={green:0,yellow:0,red:0};
+  filtered.forEach(f=>counts[f.status]++);
+  return e("div",null,
+    e("div",{className:"bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-3"},
+      e("div",{className:"relative"},
+        e("span",{className:"absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"},"🔍"),
+        e("input",{type:"text",value:search,onChange:ev=>setSearch(ev.target.value),placeholder:"Buscar alimento...",className:"w-full pl-10 pr-4 py-2.5 rounded-xl bg-gray-50 border border-gray-200 text-sm focus:border-green-400 focus:bg-white"}))),
+    e("div",{className:"flex gap-1.5 mb-2 overflow-x-auto pb-1"},CATEGORIES.map(c=>
+      e("button",{key:c,onClick:()=>setCat(c),className:cn("px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap",cat===c?"bg-green-500 text-white":"bg-white text-gray-600 border border-gray-200")},c))),
+    e("div",{className:"flex gap-1.5 mb-3"},["Todos","green","yellow","red"].map(s=>
+      e("button",{key:s,onClick:()=>setSf(s),className:cn("px-3 py-1 rounded-full text-xs font-medium",sf===s?"bg-gray-800 text-white":"bg-white text-gray-600 border border-gray-200")},s==="Todos"?"Todos":SI[s]+" "+SL[s]))),
+    e("div",{className:"flex gap-2 mb-3"},
+      e("div",{className:"flex-1 bg-green-50 rounded-lg p-2 text-center"},e("span",{className:"text-lg font-bold text-green-700"},counts.green),e("p",{className:"text-xs text-green-600"},"✅ Permitidos")),
+      e("div",{className:"flex-1 bg-yellow-50 rounded-lg p-2 text-center"},e("span",{className:"text-lg font-bold text-yellow-700"},counts.yellow),e("p",{className:"text-xs text-yellow-600"},"⚠️ Moderación")),
+      e("div",{className:"flex-1 bg-red-50 rounded-lg p-2 text-center"},e("span",{className:"text-lg font-bold text-red-700"},counts.red),e("p",{className:"text-xs text-red-600"},"❌ Evitar"))),
+    e("div",{className:"space-y-1.5"},
+      filtered.length===0&&e("div",{className:"text-center py-8 text-gray-400 text-sm"},"No se encontraron alimentos"),
+      filtered.map((f,i)=>e("div",{key:i,onClick:()=>setExp(exp===i?null:i),className:cn("p-3 rounded-xl border cursor-pointer transition-all",SC[f.status],exp===i&&"shadow-md")},
+        e("div",{className:"flex items-center justify-between"},
+          e("div",{className:"flex items-center gap-2"},e("span",{className:"text-base"},SI[f.status]),e("span",{className:"font-medium text-sm"},f.name)),
+          e("span",{className:"text-xs px-2 py-0.5 rounded-full bg-white/60"},f.cat)),
+        exp===i&&e("div",{className:"mt-2 pt-2 border-t border-current/10 text-xs space-y-1"},
+          e("p",null,e("strong",null,"Nota: "),f.note),
+          f.cooking&&e("p",null,e("strong",null,"Cocción: "),f.cooking))
+      )))
+  );
+}
+
+function PlateBuilder(){
+  const init=()=>Object.fromEntries(PLATE_SECTIONS.map(s=>[s.key,[]]));
+  const [plate,setPlate]=useState(init);
+  const [adding,setAdding]=useState(null);
+  const [mt,setMt]=useState("dia");
+  const add=(k,food,max)=>{setPlate(p=>{const c=p[k];if(c.length>=max)return{...p,[k]:[food]};if(c.some(f=>f.name===food.name))return p;return{...p,[k]:[...c,food]}});setAdding(null)};
+  const remove=(k,idx)=>setPlate(p=>({...p,[k]:p[k].filter((_,i)=>i!==idx)}));
+  const clear=()=>setPlate(init());
+  const hasV=plate.vegs.length>0,hasRV=plate.vegs.some(v=>v.status==="green"),hasP=plate.protein.length>0;
+  const tot=Object.values(plate).flat().length;
+  const actR=COMBO_RULES.filter(r=>r.check(plate));
+  const errs=actR.filter(r=>r.level==="error"),warns=actR.filter(r=>r.level==="warn"),infos=actR.filter(r=>r.level==="info");
+  const sw=[];
+  if(tot>0&&!hasV)sw.push("Falta ½ plato de vegetales cocidos");
+  if(tot>0&&!hasP)sw.push("Falta proteína (obligatoria)");
+  if(hasV&&!hasRV)sw.push("Añade vegetales verdes, no solo tubérculos");
+  const nw=[];
+  if(mt==="noche"){
+    if(plate.protein[0]?.name==="Carne roja")nw.push("❌ Sin carnes rojas de noche");
+    if(plate.carb.length>0)nw.push("💡 De noche mejor sin carbohidratos extras");
+  }
+  const isV=hasV&&hasRV&&hasP&&errs.length===0&&nw.filter(w=>w.startsWith("❌")).length===0;
+  const isEmpty=tot===0;
+  return e("div",null,
+    e("div",{className:"bg-white rounded-2xl p-4 shadow-sm border border-gray-100 mb-3"},
+      e("p",{className:"text-xs font-medium text-gray-600 mb-2"},"¿Para qué momento del día?"),
+      e("div",{className:"flex gap-2"},
+        e("button",{onClick:()=>setMt("dia"),className:cn("flex-1 py-2 rounded-xl text-sm font-medium border-2 transition-all",mt==="dia"?"bg-amber-100 text-amber-800 border-amber-400":"bg-gray-50 text-gray-500 border-transparent")},"☀️ Día"),
+        e("button",{onClick:()=>setMt("noche"),className:cn("flex-1 py-2 rounded-xl text-sm font-medium border-2 transition-all",mt==="noche"?"bg-indigo-100 text-indigo-800 border-indigo-400":"bg-gray-50 text-gray-500 border-transparent")},"🌙 Noche"))),
+    e("div",{className:"bg-white rounded-2xl p-5 shadow-sm border border-gray-100 mb-3"},
+      e("div",{className:"flex items-center justify-between mb-3"},
+        e("h3",{className:"font-bold text-gray-800 flex items-center gap-2"},e("span",{className:"text-xl"},"🍽️")," Construye tu plato"),
+        !isEmpty&&e("button",{onClick:clear,className:"text-xs text-gray-400"},"Vaciar")),
+      !isEmpty&&e("div",{className:cn("p-3 rounded-xl mb-4",isV?"bg-green-50 border border-green-200":errs.length>0?"bg-red-50 border border-red-200":"bg-orange-50 border border-orange-200")},
+        e("span",{className:cn("text-sm font-bold",isV?"text-green-700":errs.length>0?"text-red-700":"text-orange-700")},
+          isV?"✅ ¡Plato equilibrado!":errs.length>0?"❌ Hay problemas":"⚠️ Plato incompleto"),
+        (sw.length>0||errs.length>0||warns.length>0||nw.length>0)&&e("div",{className:"mt-2 space-y-1"},
+          sw.map((w,i)=>e("p",{key:"s"+i,className:"text-xs text-orange-600"},"▸ "+w)),
+          errs.map((r,i)=>e("p",{key:"e"+i,className:"text-xs text-red-600"},r.warning)),
+          warns.map((r,i)=>e("p",{key:"w"+i,className:"text-xs text-orange-600"},r.warning)),
+          nw.map((w,i)=>e("p",{key:"n"+i,className:"text-xs text-indigo-600"},w))),
+        infos.length>0&&e("div",{className:"mt-1.5"},infos.map((r,i)=>e("p",{key:"i"+i,className:"text-xs text-blue-500"},r.warning)))),
+      isEmpty&&e("div",{className:"text-center py-3 mb-3"},e("p",{className:"text-sm text-gray-400"},"Empieza añadiendo vegetales y proteína")),
+      PLATE_SECTIONS.map(s=>{
+        const items=plate[s.key],isFull=items.length>=s.max,isO=adding===s.key;
+        const opts=s.getOptions().filter(f=>!items.some(i=>i.name===f.name));
+        const fOpts=mt==="noche"?opts.filter(f=>f.name!=="Carne roja"&&f.name!=="Cerdo"):opts;
+        const c=colorMap[s.color]||colorMap.green;
+        return e("div",{key:s.key,className:cn("mb-3 p-3 rounded-xl border",items.length>0?c.bd+" "+c.bg:"border-dashed border-gray-200 bg-gray-50/50")},
+          e("div",{className:"flex items-center justify-between mb-1"},
+            e("div",{className:"flex items-center gap-1.5"},
+              e("span",{className:"text-base"},s.icon),
+              e("span",{className:"text-sm font-medium text-gray-700"},s.label),
+              s.required&&e("span",{className:"text-red-400 text-xs"},"*"),
+              e("span",{className:"text-xs text-gray-400"},"("+items.length+"/"+s.max+")")),
+            !isFull?e("button",{onClick:()=>setAdding(isO?null:s.key),className:cn("text-xs px-2.5 py-1 rounded-full font-medium",isO?"bg-gray-800 text-white":"bg-white text-gray-600 border border-gray-200")},isO?"Cerrar":"+ Elegir"):
+              e("span",{className:"text-xs text-gray-400 italic"},"Completo")),
+          e("p",{className:"text-xs text-gray-400 mb-1.5"},s.desc),
+          items.length>0&&e("div",{className:"flex flex-wrap gap-1.5 mb-1.5"},items.map((f,i)=>
+            e("span",{key:i,className:cn("inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium",c.bg,c.tx,"border",c.bd)},
+              SI[f.status]+" "+f.name,
+              e("button",{onClick:()=>remove(s.key,i),className:"ml-1 opacity-60 hover:opacity-100"},"×")))),
+          isO&&e("div",{className:"bg-white rounded-xl p-2.5 max-h-44 overflow-y-auto border border-gray-200 mt-1.5"},
+            fOpts.length===0?e("p",{className:"text-xs text-gray-400 text-center py-2"},"No hay más opciones"):
+            e("div",{className:"flex flex-wrap gap-1.5"},fOpts.map((f,i)=>
+              e("button",{key:i,onClick:()=>add(s.key,f,s.max),className:cn("px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-all",f.status==="yellow"?"bg-yellow-50 border-yellow-200 text-yellow-700":"bg-white border-gray-200 text-gray-700")},SI[f.status]+" "+f.name))))
+        )}),
+      isEmpty&&e("div",{className:"mt-2"},
+        e("p",{className:"text-xs font-medium text-gray-500 mb-2"},"🎯 Platos rápidos sugeridos:"),
+        e("div",{className:"space-y-1.5"},
+          [{l:"Pollo + calabacín + zanahoria + AOVE",i:{vegs:["Calabacín","Zanahoria"],protein:["Pollo"],fat:["Aceite de oliva virgen extra"]}},
+           {l:"Salmón + judías verdes + remolacha + quinoa",i:{vegs:["Judías verdes","Remolacha"],protein:["Pescado graso (salmón, atún, sardina)"],carb:["Quinoa"]}},
+           {l:"Huevo + calabaza + tomate + aguacate",i:{vegs:["Calabaza","Tomate"],protein:["Huevo"],fat:["Aguacate"]}}
+          ].map((sug,i)=>e("button",{key:i,onClick:()=>{
+            const np=init();
+            Object.entries(sug.i).forEach(([k,ns])=>{np[k]=ns.map(n=>FOODS.find(f=>f.name===n)).filter(Boolean)});
+            setPlate(np);
+          },className:"w-full text-left p-2 rounded-lg bg-green-50 border border-green-200 text-xs text-green-700 active:bg-green-100"},"✨ "+sug.l))))
+    )
+  );
+}
+
+function RecipeBook(){
+  const [filter,setFilter]=useState("todos");
+  const [exp,setExp]=useState(null);
+  const [favs,setFavs]=useState({});
+  const filtered=filter==="todos"?RECIPES:RECIPES.filter(r=>r.meal===filter);
+  return e("div",null,
+    e("div",{className:"flex gap-2 mb-3"},[["todos","Todas"],["desayuno","Desayuno"],["comida","Comida/Cena"]].map(([k,l])=>
+      e("button",{key:k,onClick:()=>setFilter(k),className:cn("px-3 py-1.5 rounded-xl text-sm font-medium",filter===k?"bg-green-500 text-white":"bg-white text-gray-600 border border-gray-200")},l))),
+    e("div",{className:"space-y-2"},filtered.map(r=>
+      e("div",{key:r.id,className:"bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"},
+        e("div",{onClick:()=>setExp(exp===r.id?null:r.id),className:"p-4 cursor-pointer"},
+          e("div",{className:"flex items-center justify-between"},
+            e("div",null,
+              e("h4",{className:"font-bold text-gray-800 text-sm"},r.name),
+              e("div",{className:"flex gap-2 mt-1"},
+                e("span",{className:"text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full"},"⏱ "+r.time),
+                e("span",{className:"text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full"},r.meal==="desayuno"?"🌅 Desayuno":"🍽️ Comida/Cena"))),
+            e("button",{onClick:ev=>{ev.stopPropagation();setFavs(p=>({...p,[r.id]:!p[r.id]}))},className:"text-xl"},favs[r.id]?"❤️":"🤍"))),
+        exp===r.id&&e("div",{className:"px-4 pb-4 border-t border-gray-100 pt-3"},
+          e("p",{className:"text-xs font-semibold text-gray-700 mb-1"},"Ingredientes:"),
+          e("div",{className:"flex flex-wrap gap-1 mb-3"},r.ingredients.map((ing,i)=>
+            e("span",{key:i,className:"text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded-full border border-green-200"},ing))),
+          e("p",{className:"text-xs font-semibold text-gray-700 mb-1"},"Preparación:"),
+          e("ol",{className:"space-y-1 mb-3"},r.steps.map((step,i)=>
+            e("li",{key:i,className:"text-xs text-gray-600 flex gap-2"},
+              e("span",{className:"bg-green-500 text-white w-4 h-4 rounded-full flex items-center justify-center text-xs flex-shrink-0"},i+1),step))),
+          r.variant&&e("div",{className:"bg-blue-50 rounded-lg p-2"},e("p",{className:"text-xs text-blue-700"},"💡 "+r.variant)),
+          e("div",{className:"flex flex-wrap gap-1 mt-2"},r.tags.map((t,i)=>e("span",{key:i,className:"text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full"},"#"+t))))
+      )))
+  );
+}
+
+function QuickGuide(){
+  return e("div",null,
+    e("div",{className:"grid grid-cols-1 gap-2"},RULES.map((r,i)=>
+      e("div",{key:i,className:"bg-white rounded-xl p-3.5 border border-gray-100 shadow-sm"},
+        e("div",{className:"flex items-center gap-3"},
+          e("span",{className:"text-2xl"},r.icon),
+          e("div",null,e("h4",{className:"font-bold text-gray-800 text-sm"},r.title),e("p",{className:"text-xs text-gray-500"},r.desc)))))),
+    e("div",{className:"mt-4 bg-green-50 rounded-2xl p-4 border border-green-200"},
+      e("h4",{className:"font-bold text-green-800 text-sm mb-2"},"🎯 Los 5 Pilares de Salud Metabólica"),
+      e("div",{className:"grid grid-cols-2 gap-2"},["🥗 Alimentación real","🏃 Ejercicio y movimiento","😴 Buen descanso","💧 Correcta hidratación","🧘 Manejo del estrés"].map((p,i)=>
+        e("div",{key:i,className:"bg-white rounded-lg p-2 text-xs font-medium text-green-700"},p)))),
+    e("div",{className:"mt-4 bg-red-50 rounded-2xl p-4 border border-red-200"},
+      e("h4",{className:"font-bold text-red-800 text-sm mb-2"},"🚫 Evitar para reducir aerofagia"),
+      e("div",{className:"flex flex-wrap gap-1.5"},["Bombillas/sorbetes","Chicle","Comer rápido","Hablar comiendo","Gaseosas","Agua con gas","Botellas con pico"].map((item,i)=>
+        e("span",{key:i,className:"text-xs bg-white text-red-700 px-2 py-1 rounded-full border border-red-200"},item)))),
+    e("div",{className:"mt-4 bg-white rounded-2xl p-4 border border-gray-100 shadow-sm"},
+      e("h4",{className:"font-bold text-gray-800 text-sm mb-2"},"🧪 Complementos Funcionales"),
+      e("div",{className:"space-y-2"},SUPPLEMENTS.map((s,i)=>
+        e("div",{key:i,className:"bg-gray-50 rounded-lg p-2.5"},
+          e("div",{className:"flex justify-between items-start"},
+            e("span",{className:"font-medium text-sm text-gray-800"},s.name),
+            e("span",{className:"text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full"},s.when)),
+          e("p",{className:"text-xs text-gray-500 mt-0.5"},s.dosage+" — "+s.how),
+          e("p",{className:"text-xs text-green-600 mt-0.5"},s.benefit)))))
+  );
+}
+
+// ==================== MAIN APP ====================
+function App(){
+  const [tab,setTab]=useState("home");
+  const tabs=[{id:"home",icon:"🏠",label:"Inicio"},{id:"search",icon:"🔍",label:"Alimentos"},{id:"plate",icon:"🍽️",label:"Mi Plato"},{id:"recipes",icon:"📖",label:"Recetas"},{id:"guide",icon:"📋",label:"Guía"}];
+  return e("div",{className:"min-h-screen bg-gray-50 pb-20"},
+    e("div",{className:"bg-gradient-to-r from-green-600 to-green-500 text-white p-4 pt-6 pb-5",style:{paddingTop:"max(env(safe-area-inset-top),24px)"}},
+      e("div",{className:"max-w-lg mx-auto"},
+        e("div",{className:"flex items-center gap-2 mb-1"},
+          e("span",{className:"text-2xl"},"🥗"),
+          e("h1",{className:"text-xl font-bold"},"NutriPlan"),
+          e("span",{className:"text-xs bg-white/20 px-2 py-0.5 rounded-full ml-1"},"Fase 1")),
+        e("p",{className:"text-green-100 text-xs"},"Salud Metabólica — Tu guía de nutrición diaria"))),
+    e("div",{className:"max-w-lg mx-auto p-4"},
+      tab==="home"&&e("div",{className:"space-y-3"},
+        e(FastingTimer),e(WaterTracker),e(SupplementTracker),
+        e("div",{className:"bg-white rounded-2xl p-4 shadow-sm border border-gray-100"},
+          e("h3",{className:"font-bold text-gray-800 text-sm mb-2"},"💡 Tip del día"),
+          e("p",{className:"text-xs text-gray-600"},TIPS[Math.floor(Math.random()*TIPS.length)]))),
+      tab==="search"&&e(FoodSearch),
+      tab==="plate"&&e(PlateBuilder),
+      tab==="recipes"&&e(RecipeBook),
+      tab==="guide"&&e(QuickGuide)),
+    e("div",{className:"fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg safe-bottom"},
+      e("div",{className:"max-w-lg mx-auto flex"},tabs.map(t=>
+        e("button",{key:t.id,onClick:()=>setTab(t.id),className:cn("flex-1 py-2.5 flex flex-col items-center gap-0.5 transition-all",tab===t.id?"text-green-600":"text-gray-400")},
+          e("span",{className:"text-lg"},t.icon),
+          e("span",{className:"text-xs font-medium"},t.label),
+          tab===t.id&&e("div",{className:"w-1 h-1 rounded-full bg-green-500"})))))
+  );
+}
+
+ReactDOM.render(e(App),document.getElementById("root"));
+</script>
+</body>
+</html>
